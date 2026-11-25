@@ -1,0 +1,2 @@
+# Versions used for the recorded test run (also passed with 50.0.1)
+cryptography==50.0.2

@@ -1,0 +1,20 @@
+Branch coverage of evote_proto by the full test suite (coverage.py 7.17.2)
+Run at: 2026-11-11T13:48:21Z; Python: Python 3.13.16; cryptography: 50.0.2
+Command: python -m coverage run --branch --source=evote_proto -m unittest tests.test_rfc9474_vectors tests.test_protocol tests.test_privacy_boundary
+
+Ran 47 tests in 6.011s
+
+OK
+
+Name                          Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------
+evote_proto/__init__.py           0      0      0      0   100%
+evote_proto/ballot_box.py        69      0     12      0   100%
+evote_proto/blindrsa.py         112     10     22      9    86%   65, 123, 135, 139->137, 143-144, 154, 157, 160, 180, 184
+evote_proto/bulletin.py          75      5     18      4    90%   32, 44, 49, 64-65, 113->115
+evote_proto/client.py            77      3     22      5    92%   62, 64->71, 70, 87->94, 93
+evote_proto/common.py            51      4     12      4    87%   21, 28, 40, 44
+evote_proto/election.py          41      0      2      0   100%
+evote_proto/registration.py     118      3     22      1    97%   200, 207-208
+-------------------------------------------------------------------------
+TOTAL                           543     25    110     23    93%

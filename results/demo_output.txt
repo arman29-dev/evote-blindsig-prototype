@@ -1,0 +1,15 @@
+ILLUSTRATIVE EXAMPLE - not a security proof
+
+ 1 | Alice  | log in (OTP) and obtain entitlement                        | OK
+ 2 | Bob    | obtain entitlement; 1st reply lost, client retries same b  | OK after 2 sends
+ 3 | Bob    | request a SECOND entitlement (new blinded message)         | REFUSED: ALREADY_ISSUED
+ 4 | Carol  | use her OLD session after logging in again                 | REFUSED: SESSION_SUPERSEDED
+ 5 | Carol  | obtain entitlement with the NEW session                    | OK
+ 6 | RA     | close issuance; publish issued count                       | issued = 3
+ 7 | Alice  | cast 'Green' (receipt verified by client)                  | ACCEPTED
+ 8 | Bob    | cast 'Red'                                                 | ACCEPTED
+ 9 | Bob    | reuse his token with a different ballot 'Blue'             | REFUSED: TOKEN_ALREADY_USED
+10 | Carol  | cast 'Green'; 1st reply lost, client retries identical bytes | ACCEPTED (one row)
+11 | Carol  | 5 concurrent identical re-submissions                      | 5 replies, 1 distinct receipt
+12 | Public | audit the published board                                  | passed=True entries=3 tally={'Green': 2, 'Red': 1}
+13 | Alice  | find her ballot on the board                               | Green

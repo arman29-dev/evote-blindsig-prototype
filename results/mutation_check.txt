@@ -1,0 +1,26 @@
+Mutation check (audit tool, not part of the test suite): one condition is weakened in a COPY of the code and the full suite is re-run. 'killed' = at least one test fails; 'SURVIVED' = no test checks that condition.
+Run at: 2026-11-11T13:48:28Z against the 47-test suite
+
+M1 absolute session limit removed: killed by test_20_absolute_session_limit_while_active 
+M2 idle limit removed: killed by test_10_expired_login_session 
+M3 OTP expiry check removed: killed by test_22_expired_otp_refused 
+M4 OTP not deleted after login (reusable): killed by test_16_wrong_or_reused_otp_refused 
+M5 session status check removed (version only): killed by test_21_session_status_and_version_checked_independently 
+M6 session version check removed (status only): killed by test_21_session_status_and_version_checked_independently 
+M7 R7 hash comparison removed (any retry signed): killed by test_02_second_issuance_same_voter_refused ; test_03_relogin_gives_no_new_entitlement ; test_06_concurrent_issuance_requests ; test_17_lost_device_after_issuance_is_not_recoverable 
+M8 issuance phase check removed: killed by test_13_phase_separation_enforced ; test_30_limitation_lost_issuance_reply_then_issuance_closes 
+M9 hashes not erased at close: killed by test_06_blinded_message_hashes_erased_after_issuance ; test_07_erased_hashes_not_found_in_raw_db_files 
+M10 B7 compares input_msg only: killed by test_05_same_entitlement_different_ballot_refused ; test_07_concurrent_casting_requests 
+M11 B7 compares ballot only: killed by test_24_copied_token_with_new_signature_refused 
+M12 voting phase check removed: killed by test_13_phase_separation_enforced ; test_23_remaining_refusal_codes 
+M13 wallet ignores the pinned fingerprint: killed by test_19_key_pinning_refuses_substituted_key 
+M14 wallet re-prepares on every call (W2 reuse removed): killed by test_25_wallet_restart_during_issuance_resends_stored_request 
+M15 wallet overwrites stored ballot (C2 removed): killed by test_26_wallet_restart_during_casting_resends_stored_ballot 
+M16 wallet skips receipt check (C6 removed): killed by test_23_remaining_refusal_codes 
+M17 audit key check always true (U1): killed by test_27_audit_reports_each_check_independently 
+M18 audit ignores issued count (U9): killed by test_18_audit_detects_tampered_board 
+M19 audit ignores invalid choices (U6): killed by test_27_audit_reports_each_check_independently 
+M20 audit ignores bad signatures (U5): killed by test_27_audit_reports_each_check_independently 
+M21 board sorting removed (P3): killed by test_28_board_lists_ballots_in_hash_order 
+M22 BlindSign fault check removed: SURVIVED (all tests pass)
+M23 BEGIN IMMEDIATE -> deferred BEGIN at RA.issue: killed by test_06_concurrent_issuance_requests 

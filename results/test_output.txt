@@ -1,0 +1,69 @@
+Run at: 2026-11-11T13:48:15Z
+Python: Python 3.13.16; cryptography: 50.0.2
+
+test_00_key_material_consistent (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_00_key_material_consistent) ... ok
+test_01_prepare_randomize (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_01_prepare_randomize) ... ok
+test_02_emsa_pss_encode_matches_rfc_encoded_msg (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_02_emsa_pss_encode_matches_rfc_encoded_msg) ... ok
+test_03_blind (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_03_blind) ... ok
+test_04_blind_sign (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_04_blind_sign) ... ok
+test_05_finalize (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_05_finalize) ... ok
+test_06_independent_pss_verifier_accepts_vector_signature (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_06_independent_pss_verifier_accepts_vector_signature) ... ok
+test_07_signature_does_not_verify_over_unprepared_msg (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_07_signature_does_not_verify_over_unprepared_msg) ... ok
+test_08_blind_sign_is_deterministic (tests.test_rfc9474_vectors.TestRFC9474AppendixA1.test_08_blind_sign_is_deterministic) ... ok
+test_01_eligible_voter_votes_successfully (tests.test_protocol.TestProtocol.test_01_eligible_voter_votes_successfully) ... ok
+test_02_second_issuance_same_voter_refused (tests.test_protocol.TestProtocol.test_02_second_issuance_same_voter_refused) ... ok
+test_03_relogin_gives_no_new_entitlement (tests.test_protocol.TestProtocol.test_03_relogin_gives_no_new_entitlement) ... ok
+test_04_same_entitlement_submitted_twice_identical (tests.test_protocol.TestProtocol.test_04_same_entitlement_submitted_twice_identical) ... ok
+test_05_same_entitlement_different_ballot_refused (tests.test_protocol.TestProtocol.test_05_same_entitlement_different_ballot_refused) ... ok
+test_06_concurrent_issuance_requests (tests.test_protocol.TestProtocol.test_06_concurrent_issuance_requests) ... ok
+test_07_concurrent_casting_requests (tests.test_protocol.TestProtocol.test_07_concurrent_casting_requests) ... ok
+test_08_lost_issuance_response_then_retry (tests.test_protocol.TestProtocol.test_08_lost_issuance_response_then_retry) ... ok
+test_09_lost_casting_response_then_retry (tests.test_protocol.TestProtocol.test_09_lost_casting_response_then_retry) ... ok
+test_10_expired_login_session (tests.test_protocol.TestProtocol.test_10_expired_login_session) ... ok
+test_11_crash_during_issuance_transaction (tests.test_protocol.TestProtocol.test_11_crash_during_issuance_transaction) ... ok
+test_12_crash_during_casting_transaction (tests.test_protocol.TestProtocol.test_12_crash_during_casting_transaction) ... ok
+test_13_phase_separation_enforced (tests.test_protocol.TestProtocol.test_13_phase_separation_enforced) ... ok
+test_14_forged_or_malformed_submissions_refused (tests.test_protocol.TestProtocol.test_14_forged_or_malformed_submissions_refused) ... ok
+test_15_ineligible_voter_cannot_log_in (tests.test_protocol.TestProtocol.test_15_ineligible_voter_cannot_log_in) ... ok
+test_16_wrong_or_reused_otp_refused (tests.test_protocol.TestProtocol.test_16_wrong_or_reused_otp_refused) ... ok
+test_17_lost_device_after_issuance_is_not_recoverable (tests.test_protocol.TestProtocol.test_17_lost_device_after_issuance_is_not_recoverable)
+Documents limitation R1: no second entitlement, so the voter cannot vote. ... ok
+test_18_audit_detects_tampered_board (tests.test_protocol.TestProtocol.test_18_audit_detects_tampered_board) ... ok
+test_19_key_pinning_refuses_substituted_key (tests.test_protocol.TestProtocol.test_19_key_pinning_refuses_substituted_key)
+The election harness pins the fingerprint recorded at setup; a key swapped ... ok
+test_20_absolute_session_limit_while_active (tests.test_protocol.TestProtocol.test_20_absolute_session_limit_while_active)
+V4, absolute limit alone: the session is used every 290 s, so the idle limit ... ok
+test_21_session_status_and_version_checked_independently (tests.test_protocol.TestProtocol.test_21_session_status_and_version_checked_independently)
+V3, white-box: a new login changes the session status and the voter's session ... ok
+test_22_expired_otp_refused (tests.test_protocol.TestProtocol.test_22_expired_otp_refused)
+L2: an OTP is refused 5 minutes after it was issued and accepted one second earlier. ... ok
+test_23_remaining_refusal_codes (tests.test_protocol.TestProtocol.test_23_remaining_refusal_codes)
+R1 BAD_REQUEST, V2 SESSION_INVALID, C1 NO_ENTITLEMENT, C6 BAD_RECEIPT, and ... ok
+test_24_copied_token_with_new_signature_refused (tests.test_protocol.TestProtocol.test_24_copied_token_with_new_signature_refused)
+B7 compares input_msg as well as the ballot: bob uses his own entitlement to get a ... ok
+test_25_wallet_restart_during_issuance_resends_stored_request (tests.test_protocol.TestProtocol.test_25_wallet_restart_during_issuance_resends_stored_request)
+Restart after the RA committed but before the reply arrived: the wallet reloaded ... ok
+test_26_wallet_restart_during_casting_resends_stored_ballot (tests.test_protocol.TestProtocol.test_26_wallet_restart_during_casting_resends_stored_ballot)
+Restart after the AVS committed but before the receipt arrived: the reloaded wallet ... ok
+test_27_audit_reports_each_check_independently (tests.test_protocol.TestProtocol.test_27_audit_reports_each_check_independently)
+U1, U4, U5, U6 and F2: each kind of change to the board is reported on its own. ... ok
+test_28_board_lists_ballots_in_hash_order (tests.test_protocol.TestProtocol.test_28_board_lists_ballots_in_hash_order)
+P3: the published list is sorted by SHA-256(input_msg), not by arrival order. ... ok
+test_29_limitation_avs_changes_accepted_choice (tests.test_protocol.TestProtocol.test_29_limitation_avs_changes_accepted_choice)
+Documents a LIMITATION, not a guarantee: the RA signature covers input_msg but not the ... ok
+test_30_limitation_lost_issuance_reply_then_issuance_closes (tests.test_protocol.TestProtocol.test_30_limitation_lost_issuance_reply_then_issuance_closes)
+Documents a LIMITATION: identical retries work only while issuance is open. If the RA ... ok
+test_01_ra_stores_no_token_signature_or_ballot (tests.test_privacy_boundary.TestPrivacyBoundary.test_01_ra_stores_no_token_signature_or_ballot) ... ok
+test_02_bb_stores_no_identity_session_or_time (tests.test_privacy_boundary.TestPrivacyBoundary.test_02_bb_stores_no_identity_session_or_time) ... ok
+test_03_no_foreign_keys_anywhere (tests.test_privacy_boundary.TestPrivacyBoundary.test_03_no_foreign_keys_anywhere) ... ok
+test_04_no_shared_stored_values_except_public_election_id (tests.test_privacy_boundary.TestPrivacyBoundary.test_04_no_shared_stored_values_except_public_election_id) ... ok
+test_05_no_bb_value_embedded_in_an_ra_value (tests.test_privacy_boundary.TestPrivacyBoundary.test_05_no_bb_value_embedded_in_an_ra_value) ... ok
+test_06_blinded_message_hashes_erased_after_issuance (tests.test_privacy_boundary.TestPrivacyBoundary.test_06_blinded_message_hashes_erased_after_issuance) ... ok
+test_07_erased_hashes_not_found_in_raw_db_files (tests.test_privacy_boundary.TestPrivacyBoundary.test_07_erased_hashes_not_found_in_raw_db_files)
+Best-effort check of the SQLite files only (not of OS caches, backups or disks). ... ok
+test_99_write_report (tests.test_privacy_boundary.TestPrivacyBoundary.test_99_write_report) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 5.505s
+
+OK

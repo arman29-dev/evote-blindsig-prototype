@@ -1,0 +1,12 @@
+Re-runs of the full suite (47 tests, 2048-bit keys) on 11 November 2026, each in a fresh virtual environment, SQLite 3.45.1:
+  Python 3.11.17, cryptography 50.0.1: Ran 47 tests - OK
+  Python 3.11.17, cryptography 50.0.2: Ran 47 tests - OK
+  Python 3.12.3, cryptography 50.0.1: Ran 47 tests - OK
+  Python 3.12.3, cryptography 50.0.2: Ran 47 tests - OK
+  Python 3.13.16, cryptography 50.0.1: Ran 47 tests - OK
+  Python 3.13.16, cryptography 50.0.2: Ran 47 tests - OK
+
+Protocol and privacy suites with EVOTE_TEST_KEY_BITS=3072 (Python 3.13.16, cryptography 50.0.1): Ran 38 tests - OK
+T6 and T7 repeated ten times (Python 3.13.16, cryptography 50.0.2): 10 of 10 runs OK
+Control: with PRAGMA secure_delete=OFF in a copy of registration.py, privacy test 07 fails (1 failure out of 8 privacy tests), so erasure depends on that setting.
+The recorded run (results/test_output.txt) used Python 3.13.16 with cryptography 50.0.2.

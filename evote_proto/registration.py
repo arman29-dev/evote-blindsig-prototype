@@ -15,6 +15,7 @@ from . import blindrsa
 from .common import Clock, ProtocolError, ResponseLost, SimulatedCrash, sha256
 
 OTP_TTL = 5 * 60            # one-time passcode lifetime (seconds)
+OTP_MAX_ATTEMPTS = 5        # maximum wrong OTP guesses before lockout
 SESSION_TTL = 15 * 60       # absolute session lifetime
 SESSION_IDLE = 5 * 60       # inactivity timeout
 
@@ -26,7 +27,8 @@ CREATE TABLE IF NOT EXISTS roll (
 CREATE TABLE IF NOT EXISTS otp (
     voter_id   TEXT PRIMARY KEY,
     otp_hash   BLOB NOT NULL,
-    expires_at REAL NOT NULL
+    expires_at REAL NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS sessions (
     session_hash    BLOB PRIMARY KEY,
@@ -85,6 +87,10 @@ class RegistrationAuthority:
         with self._auto() as db:
             db.execute("UPDATE phase SET value=? WHERE id=1", (value,))
 
+    def get_phase(self) -> str:
+        with self._auto() as db:
+            return db.execute("SELECT value FROM phase WHERE id=1").fetchone()[0]
+
     def register_voter(self, voter_id: str) -> None:
         with self._auto() as db:
             db.execute("INSERT INTO roll (voter_id) VALUES (?)", (voter_id,))
@@ -99,7 +105,7 @@ class RegistrationAuthority:
             if db.execute("SELECT 1 FROM roll WHERE voter_id=?", (voter_id,)).fetchone() is None:
                 db.execute("ROLLBACK")
                 raise ProtocolError("NOT_ELIGIBLE")
-            db.execute("INSERT OR REPLACE INTO otp VALUES (?,?,?)",
+            db.execute("INSERT OR REPLACE INTO otp VALUES (?,?,?,0)",
                        (voter_id, sha256(code.encode()), self.clock.now() + OTP_TTL))
             db.execute("COMMIT")
         finally:
@@ -107,15 +113,22 @@ class RegistrationAuthority:
         return code
 
     def login(self, voter_id: str, otp: str) -> str:
-        """Verifies the OTP (single use) and opens a new session. A new login
-        supersedes older sessions (session_version is incremented)."""
+        """Verifies the OTP (single use, bounded attempts) and opens a new session.
+        A new login supersedes older sessions (session_version is incremented)."""
         now = self.clock.now()
         db = self._connect()
         try:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT otp_hash, expires_at FROM otp WHERE voter_id=?", (voter_id,)).fetchone()
+            row = db.execute("SELECT otp_hash, expires_at, attempts FROM otp WHERE voter_id=?", (voter_id,)).fetchone()
             if row is None or now >= row[1] or not secrets.compare_digest(row[0], sha256(otp.encode())):
-                db.execute("ROLLBACK")
+                if row is not None and now < row[1]:
+                    if row[2] + 1 >= OTP_MAX_ATTEMPTS:
+                        db.execute("DELETE FROM otp WHERE voter_id=?", (voter_id,))
+                    else:
+                        db.execute("UPDATE otp SET attempts = attempts + 1 WHERE voter_id=?", (voter_id,))
+                    db.execute("COMMIT")
+                else:
+                    db.execute("ROLLBACK")
                 raise ProtocolError("LOGIN_FAILED")
             db.execute("DELETE FROM otp WHERE voter_id=?", (voter_id,))
             db.execute("UPDATE roll SET session_version = session_version + 1 WHERE voter_id=?", (voter_id,))
@@ -128,6 +141,23 @@ class RegistrationAuthority:
             return token
         finally:
             db.close()
+
+    def _validate_active_session(self, db: sqlite3.Connection, session_token: str, now: float) -> str:
+        """Verifies active, non-superseded, non-expired session and refreshes idle timestamp."""
+        s = db.execute(
+            "SELECT s.voter_id, s.session_version, s.expires_at, s.last_seen, s.status, r.session_version "
+            "FROM sessions s JOIN roll r ON r.voter_id = s.voter_id WHERE s.session_hash=?",
+            (sha256(session_token.encode()),)).fetchone()
+        if s is None:
+            raise ProtocolError("SESSION_INVALID")
+        voter_id, s_version, expires_at, last_seen, status, current_version = s
+        if status != "active" or s_version != current_version:
+            raise ProtocolError("SESSION_SUPERSEDED")
+        if now >= expires_at or now >= last_seen + SESSION_IDLE:
+            raise ProtocolError("SESSION_EXPIRED")
+        db.execute("UPDATE sessions SET last_seen=? WHERE session_hash=?",
+                   (now, sha256(session_token.encode())))
+        return voter_id
 
     # ---------------------------------------------------------------- issuance
     def issue(self, session_token: str, blinded_msg: bytes, *, fail: Optional[str] = None) -> bytes:
@@ -148,19 +178,7 @@ class RegistrationAuthority:
             try:
                 if db.execute("SELECT value FROM phase WHERE id=1").fetchone()[0] != "issuance":
                     raise ProtocolError("ISSUANCE_CLOSED")
-                s = db.execute(
-                    "SELECT s.voter_id, s.session_version, s.expires_at, s.last_seen, s.status, r.session_version "
-                    "FROM sessions s JOIN roll r ON r.voter_id = s.voter_id WHERE s.session_hash=?",
-                    (sha256(session_token.encode()),)).fetchone()
-                if s is None:
-                    raise ProtocolError("SESSION_INVALID")
-                voter_id, s_version, expires_at, last_seen, status, current_version = s
-                if status != "active" or s_version != current_version:
-                    raise ProtocolError("SESSION_SUPERSEDED")
-                if now >= expires_at or now >= last_seen + SESSION_IDLE:
-                    raise ProtocolError("SESSION_EXPIRED")
-                db.execute("UPDATE sessions SET last_seen=? WHERE session_hash=?",
-                           (now, sha256(session_token.encode())))
+                voter_id = self._validate_active_session(db, session_token, now)
                 try:
                     db.execute("INSERT INTO issued VALUES (?,?,?)", (self.election_id, voter_id, h_b))
                 except sqlite3.IntegrityError:
@@ -200,10 +218,20 @@ class RegistrationAuthority:
                 raise RuntimeError("WAL truncation incomplete; retry close_issuance()")
             return db.execute("SELECT count(*) FROM issued WHERE election_id=?", (self.election_id,)).fetchone()[0]
 
-    def has_entitlement(self, voter_id: str) -> bool:
-        """Per-voter status helper (not published). NOT authenticated in this
-        prototype and not covered by the tests; a deployment would require the
-        voter's own authenticated session before answering."""
-        with self._auto() as db:
-            return db.execute("SELECT 1 FROM issued WHERE election_id=? AND voter_id=?",
-                              (self.election_id, voter_id)).fetchone() is not None
+    def has_entitlement(self, session_token: str) -> bool:
+        """Authenticated per-voter entitlement check (uses caller's active session)."""
+        now = self.clock.now()
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                voter_id = self._validate_active_session(db, session_token, now)
+                issued = db.execute("SELECT 1 FROM issued WHERE election_id=? AND voter_id=?",
+                                    (self.election_id, voter_id)).fetchone() is not None
+                db.execute("COMMIT")
+                return issued
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+        finally:
+            db.close()

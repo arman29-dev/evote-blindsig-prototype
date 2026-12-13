@@ -1,0 +1,13 @@
+Environment: Python 3.14.0, cryptography 50.0.2, Windows-11-10.0.26300-SP0
+
+=== Cryptographic Micro-Benchmarks (mean ms over 20 runs; keygen over 5 runs) ===
+rsa_2048: keygen=49.217ms | prepare=0.003ms | blind=0.546ms | blind_sign=19.979ms | finalize=0.156ms | verify=0.046ms
+rsa_3072: keygen=179.805ms | prepare=0.004ms | blind=1.261ms | blind_sign=77.901ms | finalize=0.25ms | verify=0.111ms
+
+=== End-to-End Election Scaling (RSA-3072) ===
+N | Setup(s) | Issuance(s) [ms/voter] | Voting(s) [ms/voter] | Audit+Verify(s) | Total(s) | ra.db(KB) | bb.db(KB) | board.json(KB)
+ 10 |   0.920 |   2.494 [249.35] |   0.477 [ 47.75] |   0.005 |   3.896 |    40.0 |    24.0 |    11.2
+ 25 |   1.313 |   6.466 [258.64] |   1.264 [ 50.55] |   0.014 |   9.056 |    40.0 |    32.0 |    26.3
+ 50 |   2.475 |  12.768 [255.37] |   2.637 [ 52.75] |   0.029 |  17.910 |    40.0 |    48.0 |    51.4
+100 |   4.434 |  25.633 [256.33] |   4.879 [ 48.79] |   0.050 |  34.997 |    56.0 |    84.0 |   101.5
+200 |   7.060 |  52.998 [264.99] |  10.904 [ 54.52] |   0.101 |  71.063 |    88.0 |   144.0 |   201.8

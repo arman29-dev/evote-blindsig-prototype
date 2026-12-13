@@ -1,0 +1,184 @@
+{
+  "environment": {
+    "python": "3.14.0",
+    "cryptography": "50.0.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "microbenchmarks": {
+    "rsa_2048": {
+      "key_bits": 2048,
+      "keygen_5runs": {
+        "n": 5,
+        "mean_ms": 49.217,
+        "median_ms": 38.357,
+        "stdev_ms": 25.456,
+        "min_ms": 21.386,
+        "max_ms": 85.146
+      },
+      "prepare": {
+        "n": 20,
+        "mean_ms": 0.003,
+        "median_ms": 0.003,
+        "stdev_ms": 0.001,
+        "min_ms": 0.002,
+        "max_ms": 0.005
+      },
+      "blind": {
+        "n": 20,
+        "mean_ms": 0.546,
+        "median_ms": 0.524,
+        "stdev_ms": 0.058,
+        "min_ms": 0.487,
+        "max_ms": 0.725
+      },
+      "blind_sign": {
+        "n": 20,
+        "mean_ms": 19.979,
+        "median_ms": 20.069,
+        "stdev_ms": 0.816,
+        "min_ms": 18.626,
+        "max_ms": 21.516
+      },
+      "finalize": {
+        "n": 20,
+        "mean_ms": 0.156,
+        "median_ms": 0.129,
+        "stdev_ms": 0.12,
+        "min_ms": 0.098,
+        "max_ms": 0.661
+      },
+      "verify": {
+        "n": 20,
+        "mean_ms": 0.046,
+        "median_ms": 0.042,
+        "stdev_ms": 0.016,
+        "min_ms": 0.036,
+        "max_ms": 0.111
+      }
+    },
+    "rsa_3072": {
+      "key_bits": 3072,
+      "keygen_5runs": {
+        "n": 5,
+        "mean_ms": 179.805,
+        "median_ms": 143.74,
+        "stdev_ms": 95.475,
+        "min_ms": 78.413,
+        "max_ms": 331.357
+      },
+      "prepare": {
+        "n": 20,
+        "mean_ms": 0.004,
+        "median_ms": 0.003,
+        "stdev_ms": 0.001,
+        "min_ms": 0.003,
+        "max_ms": 0.007
+      },
+      "blind": {
+        "n": 20,
+        "mean_ms": 1.261,
+        "median_ms": 1.011,
+        "stdev_ms": 0.53,
+        "min_ms": 0.921,
+        "max_ms": 2.523
+      },
+      "blind_sign": {
+        "n": 20,
+        "mean_ms": 77.901,
+        "median_ms": 61.012,
+        "stdev_ms": 30.353,
+        "min_ms": 58.594,
+        "max_ms": 133.359
+      },
+      "finalize": {
+        "n": 20,
+        "mean_ms": 0.25,
+        "median_ms": 0.177,
+        "stdev_ms": 0.147,
+        "min_ms": 0.157,
+        "max_ms": 0.665
+      },
+      "verify": {
+        "n": 20,
+        "mean_ms": 0.111,
+        "median_ms": 0.063,
+        "stdev_ms": 0.09,
+        "min_ms": 0.057,
+        "max_ms": 0.309
+      }
+    }
+  },
+  "election_scaling_rsa3072": [
+    {
+      "n_voters": 10,
+      "key_bits": 3072,
+      "setup_s": 0.9199,
+      "issuance_s": 2.4935,
+      "issuance_per_voter_ms": 249.35,
+      "voting_s": 0.4775,
+      "voting_per_voter_ms": 47.75,
+      "audit_verify_s": 0.0052,
+      "total_s": 3.8961,
+      "ra_db_bytes": 40960,
+      "bb_db_bytes": 24576,
+      "board_json_bytes": 11505
+    },
+    {
+      "n_voters": 25,
+      "key_bits": 3072,
+      "setup_s": 1.3126,
+      "issuance_s": 6.4659,
+      "issuance_per_voter_ms": 258.64,
+      "voting_s": 1.2638,
+      "voting_per_voter_ms": 50.55,
+      "audit_verify_s": 0.0138,
+      "total_s": 9.0562,
+      "ra_db_bytes": 40960,
+      "bb_db_bytes": 32768,
+      "board_json_bytes": 26910
+    },
+    {
+      "n_voters": 50,
+      "key_bits": 3072,
+      "setup_s": 2.4751,
+      "issuance_s": 12.7683,
+      "issuance_per_voter_ms": 255.37,
+      "voting_s": 2.6373,
+      "voting_per_voter_ms": 52.75,
+      "audit_verify_s": 0.029,
+      "total_s": 17.9096,
+      "ra_db_bytes": 40960,
+      "bb_db_bytes": 49152,
+      "board_json_bytes": 52585
+    },
+    {
+      "n_voters": 100,
+      "key_bits": 3072,
+      "setup_s": 4.4344,
+      "issuance_s": 25.6329,
+      "issuance_per_voter_ms": 256.33,
+      "voting_s": 4.8789,
+      "voting_per_voter_ms": 48.79,
+      "audit_verify_s": 0.0504,
+      "total_s": 34.9967,
+      "ra_db_bytes": 57344,
+      "bb_db_bytes": 86016,
+      "board_json_bytes": 103936
+    },
+    {
+      "n_voters": 200,
+      "key_bits": 3072,
+      "setup_s": 7.0601,
+      "issuance_s": 52.998,
+      "issuance_per_voter_ms": 264.99,
+      "voting_s": 10.9036,
+      "voting_per_voter_ms": 54.52,
+      "audit_verify_s": 0.1013,
+      "total_s": 71.0629,
+      "ra_db_bytes": 90112,
+      "bb_db_bytes": 147456,
+      "board_json_bytes": 206636
+    }
+  ]
+}

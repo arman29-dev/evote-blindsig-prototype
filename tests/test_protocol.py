@@ -20,7 +20,7 @@ from evote_proto.bulletin import audit, find_my_ballot, verify_receipt
 from evote_proto.common import (TOKEN_LEN, FakeClock, ProtocolError, ResponseLost, SimulatedCrash,
                                 build_msg)
 from evote_proto.election import new_election
-from evote_proto.registration import OTP_TTL, SESSION_IDLE, SESSION_TTL
+from evote_proto.registration import OTP_MAX_ATTEMPTS, OTP_TTL, SESSION_IDLE, SESSION_TTL
 
 KEY_BITS = int(os.environ.get("EVOTE_TEST_KEY_BITS", "2048"))
 VOTERS = ["alice", "bob", "carol"]
@@ -495,6 +495,59 @@ class TestProtocol(Base):
         self.assertNotIn("sig", c.state)
         self.e.open_voting()
         self.assertRefused("NO_ENTITLEMENT", c.cast, self.e.bb, "Red")
+
+    # ------------------------------------------- regression tests for audited hardening
+    def test_31_otp_locked_out_after_max_attempts(self):
+        otp = self.e.ra.request_otp("alice")
+        wrong = "000000" if otp != "000000" else "111111"
+        for _ in range(OTP_MAX_ATTEMPTS):
+            self.assertRefused("LOGIN_FAILED", self.e.ra.login, "alice", wrong)
+        # Even the valid OTP is now invalidated until a fresh OTP is requested
+        self.assertRefused("LOGIN_FAILED", self.e.ra.login, "alice", otp)
+        fresh = self.e.ra.request_otp("alice")
+        self.assertTrue(self.e.ra.login("alice", fresh))
+
+    def test_32_has_entitlement_requires_valid_session(self):
+        s_alice = self.e.login("alice")
+        self.assertFalse(self.e.ra.has_entitlement(s_alice))
+        self.assertRefused("SESSION_INVALID", self.e.ra.has_entitlement, "alice")
+        c = self.e.client("alice")
+        c.obtain_entitlement(lambda b: self.e.ra.issue(s_alice, b))
+        self.assertTrue(self.e.ra.has_entitlement(s_alice))
+        s_alice_2 = self.e.login("alice")
+        self.assertRefused("SESSION_SUPERSEDED", self.e.ra.has_entitlement, s_alice)
+        self.assertTrue(self.e.ra.has_entitlement(s_alice_2))
+        self.clock.advance(SESSION_IDLE)
+        self.assertRefused("SESSION_EXPIRED", self.e.ra.has_entitlement, s_alice_2)
+
+    def test_33_audit_handles_malformed_hex_and_unpublished_ballots(self):
+        # Unpublished board (ballots=None) must fail audit cleanly
+        pre_rep = audit(self.e.board)
+        self.assertFalse(pre_rep["ballots_published"])
+        self.assertFalse(pre_rep["passed"])
+
+        c, _ = self.entitle("alice")
+        self.start_voting()
+        c.cast(self.e.bb, "Red")
+        self.e.close_voting()
+        self.e.board.data["ballots"][0]["input_msg"] = "not-valid-hex!"
+        rep = audit(self.e.board)
+        self.assertTrue(rep["ballots_published"])
+        self.assertFalse(rep["passed"])
+        self.assertEqual(rep["bad_format"], 1)
+
+    def test_34_election_prevents_phase_overlap_and_out_of_order_transitions(self):
+        # In setUp, open_issuance() was already called; cannot open issuance again or open voting early
+        self.assertRefused("INVALID_PHASE", self.e.open_issuance)
+        self.assertRefused("INVALID_PHASE", self.e.open_voting)
+        self.assertRefused("INVALID_PHASE", self.e.close_voting)
+        self.e.close_issuance()
+        self.assertRefused("INVALID_PHASE", self.e.close_issuance)
+        self.assertRefused("INVALID_PHASE", self.e.open_issuance)
+        self.e.open_voting()
+        self.assertRefused("INVALID_PHASE", self.e.open_voting)
+        self.e.close_voting()
+        self.assertRefused("INVALID_PHASE", self.e.close_voting)
 
 
 if __name__ == "__main__":

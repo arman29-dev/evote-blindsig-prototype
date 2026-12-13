@@ -9,7 +9,7 @@ from typing import Optional
 from .ballot_box import BallotBox
 from .bulletin import BulletinBoard
 from .client import VoterClient
-from .common import Clock
+from .common import Clock, ProtocolError
 from .registration import RegistrationAuthority
 
 
@@ -23,17 +23,28 @@ class Election:
 
     # ---- phases: issuance and voting never overlap
     def open_issuance(self) -> None:
+        if self.ra.get_phase() != "setup" or self.bb.get_phase() != "setup":
+            raise ProtocolError("INVALID_PHASE")
         self.ra.set_phase("issuance")
 
     def close_issuance(self) -> int:
+        ra_phase = self.ra.get_phase()
+        if self.bb.get_phase() != "setup" or ra_phase not in ("issuance", "closed"):
+            raise ProtocolError("INVALID_PHASE")
+        if ra_phase == "closed" and self.board.data["issued_count"] is not None:
+            raise ProtocolError("INVALID_PHASE")
         count = self.ra.close_issuance()
         self.board.post_issued_count(count)
         return count
 
     def open_voting(self) -> None:
+        if self.ra.get_phase() != "closed" or self.bb.get_phase() != "setup":
+            raise ProtocolError("INVALID_PHASE")
         self.bb.set_phase("voting")
 
     def close_voting(self) -> None:
+        if self.bb.get_phase() != "voting":
+            raise ProtocolError("INVALID_PHASE")
         self.board.post_ballots(self.bb.close_and_export())
 
     # ---- voter helpers

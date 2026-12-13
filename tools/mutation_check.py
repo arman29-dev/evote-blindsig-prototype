@@ -44,18 +44,30 @@ M = [
   'report["ballots_not_more_than_issued"] = report["entries"] <= board.data["issued_count"]',
   'report["ballots_not_more_than_issued"] = True'),
  ("M19 audit ignores invalid choices (U6)", "evote_proto/bulletin.py",
-  'if e["ballot"] not in s["candidates"]:', "if False:"),
+  'if choice not in s["candidates"]:', "if False:"),
  ("M20 audit ignores bad signatures (U5)", "evote_proto/bulletin.py",
   "if not blindrsa.verify(pk, input_msg, sig):", "if False:"),
  ("M21 board sorting removed (P3)", "evote_proto/ballot_box.py", "rows.sort(key=lambda r: sha256(r[0]))", "pass"),
  ("M22 BlindSign fault check removed", "evote_proto/blindrsa.py", "if pow(s, sk.e, sk.n) != m:", "if False:"),
  ("M23 BEGIN IMMEDIATE -> deferred BEGIN at RA.issue", "evote_proto/registration.py",
   'db.execute("BEGIN IMMEDIATE")\n            try:', 'db.execute("BEGIN")\n            try:'),
+ ("M24 OTP attempt lockout removed", "evote_proto/registration.py",
+  "if row[2] + 1 >= OTP_MAX_ATTEMPTS:", "if False:"),
+ ("M25 has_entitlement session check skipped", "evote_proto/registration.py",
+  "voter_id = self._validate_active_session(db, session_token, now)\n                issued =",
+  "voter_id = db.execute(\"SELECT voter_id FROM sessions WHERE session_hash=?\", (sha256(session_token.encode()),)).fetchone()[0]\n                issued ="),
+ ("M26 audit unpublished ballots guard removed", "evote_proto/bulletin.py",
+  'ballots_published = ballots is not None', "ballots_published = True"),
+ ("M27 Election.open_voting phase-overlap guard removed", "evote_proto/election.py",
+  'if self.ra.get_phase() != "closed" or self.bb.get_phase() != "setup":', "if False:"),
 ]
+only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 results = []
 for name, f, old, new in M:
+    if only and name.split()[0] not in only:
+        continue
     d = tempfile.mkdtemp(prefix="mut_")
-    shutil.copytree(SRC, d, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", ".coverage*", "htmlcov"))
+    shutil.copytree(SRC, d, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", ".coverage*", "htmlcov", ".venv"))
     p = os.path.join(d, f); s = open(p).read()
     n = s.count(old)
     if n == 0:

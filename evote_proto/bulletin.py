@@ -86,15 +86,23 @@ def audit(board: BulletinBoard) -> dict:
     s = board.data["setup"]
     pk = board.ra_public_key()
     eid = board.election_id()
+    ballots = board.data["ballots"]
+    ballots_published = ballots is not None
     report = {"entries": 0, "bad_signature": 0, "bad_format": 0, "invalid_choice": 0,
               "duplicate_tokens": 0, "tally": {}, "issued_count": board.data["issued_count"],
+              "ballots_published": ballots_published,
               "ballots_not_more_than_issued": None, "key_fingerprint_matches": None}
     report["key_fingerprint_matches"] = (pk.fingerprint() == s["ra_key"]["fingerprint"])
     tokens = Counter()
     tally = Counter()
-    for e in board.data["ballots"] or []:
+    for e in ballots or []:
         report["entries"] += 1
-        input_msg, sig = bytes.fromhex(e["input_msg"]), bytes.fromhex(e["sig"])
+        try:
+            input_msg, sig = bytes.fromhex(e["input_msg"]), bytes.fromhex(e["sig"])
+            choice = e["ballot"]
+        except (ValueError, TypeError, KeyError):
+            report["bad_format"] += 1
+            continue
         try:
             t = parse_input_msg(input_msg, eid)
         except ProtocolError:
@@ -103,16 +111,17 @@ def audit(board: BulletinBoard) -> dict:
         if not blindrsa.verify(pk, input_msg, sig):
             report["bad_signature"] += 1
             continue
-        if e["ballot"] not in s["candidates"]:
+        if choice not in s["candidates"]:
             report["invalid_choice"] += 1
             continue
         tokens[t] += 1
-        tally[e["ballot"]] += 1
+        tally[choice] += 1
     report["duplicate_tokens"] = sum(c - 1 for c in tokens.values() if c > 1)
     report["tally"] = dict(sorted(tally.items()))
     if board.data["issued_count"] is not None:
         report["ballots_not_more_than_issued"] = report["entries"] <= board.data["issued_count"]
-    report["passed"] = (report["bad_signature"] == report["bad_format"] == report["invalid_choice"]
+    report["passed"] = (ballots_published
+                        and report["bad_signature"] == report["bad_format"] == report["invalid_choice"]
                         == report["duplicate_tokens"] == 0 and report["key_fingerprint_matches"]
                         and report["ballots_not_more_than_issued"] is not False)
     return report

@@ -35,19 +35,21 @@ This prototype demonstrates a FOO-style voting protocol using RSA blind signatur
 - Only one RFC 9474 variant is implemented and checked against one published test vector. This is not a claim of full RFC 9474 conformance.
 - Database erasure is best effort. Filesystem journals, SSD wear-levelling, backups, operating-system caches and memory are outside the guarantee.
 - The public audit cannot detect an AVS changing a valid choice after acceptance. The voter may detect a mismatch by comparing their published ballot with their signed receipt.
-- Retry behaviour depends on the relevant election phase and, for issuance, a valid session. See the protocol tests and the project report for the documented edge cases.
+- Retry behaviour depends on the relevant election phase and, for issuance, a valid session. Persistent phase guards prevent overlapping issuance and voting windows. See the protocol tests and the project report for the documented edge cases.
 - Restart behaviour is simulated within one process. This is not a multi-machine deployment.
-- OTP delivery is simulated and wrong OTP attempts are not rate-limited.
+- OTP delivery is simulated (bounded to 5 wrong attempts per OTP before lockout).
 - The project does not integrate Aadhaar or any other national identity system.
 
 ## Repository structure
 
 ```text
 ├── README.md
+├── LICENSE
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── .gitignore
 ├── run_tests.sh
+├── run_tests.ps1
 ├── demo.py
 ├── evote_proto/
 │   ├── __init__.py
@@ -65,6 +67,7 @@ This prototype demonstrates a FOO-style voting protocol using RSA blind signatur
 │   └── vectors/
 │       └── rfc9474_A1.json
 ├── tools/
+│   ├── benchmark.py
 │   └── mutation_check.py
 └── results/
     ├── version_runs.txt
@@ -73,17 +76,19 @@ This prototype demonstrates a FOO-style voting protocol using RSA blind signatur
     ├── coverage_report.txt
     ├── mutation_check.txt
     ├── privacy_boundary.txt
+    ├── benchmark_summary.txt
+    ├── benchmark_results.json
     └── test_output.txt
 ```
 
 ## Requirements
 
-- Python 3.11, 3.12 or 3.13.
-- `cryptography==50.0.2` for the recorded environment. The included version notes also record runs with `cryptography` 50.0.1.
+- Python 3.11, 3.12, 3.13, or 3.14.
+- `cryptography==50.0.2` for the recorded environments (also historically verified with `50.0.1`).
 - SQLite is provided by Python's standard library.
 - `coverage==7.17.2` is optional and used for the coverage report.
 
-The recorded tests were run on Linux. Windows instructions are included below, but Windows is not listed as a tested environment.
+Historical tests were recorded on Ubuntu Linux (Python 3.11–3.13), and the hardened 51-test suite plus scaling benchmarks were executed and verified on Windows 11 (Python 3.14.0, `cryptography==50.0.2`).
 
 ## Setup and run
 
@@ -123,16 +128,16 @@ The demonstration uses 3072-bit RSA keys. Tests use 2048-bit keys for speed. `de
 
 ## Test suite and recorded results
 
-The supplied test evidence records 47 tests:
+The hardened test suite runs **51 tests**:
 
 | Suite | Tests | Scope |
 |---|---:|---|
 | `test_rfc9474_vectors.py` | 9 | RFC 9474 Appendix A.1 vector and signature checks |
-| `test_protocol.py` | 30 | Issuance, casting, retries, sessions, election phases, malformed inputs and audit scenarios |
+| `test_protocol.py` | 34 | Issuance, casting, retries, sessions, OTP lockout, phase guards, audit edge cases, and documented limitation scenarios |
 | `test_privacy_boundary.py` | 8 | Stored-data separation and privacy-boundary checks |
-| **Total** | **47** | |
+| **Total** | **51** | |
 
-The included evidence records 47 passing tests and 93% combined statement and branch coverage. The mutation check detected 22 of 23 weakened conditions. These are functional test results, not a security proof. The undetected mutation and test limitations are described in `results/mutation_check.txt` and the project report.
+All 51 tests pass on Windows 11 (Python 3.14.0, `cryptography==50.0.2`) with 93% combined statement and branch coverage (`587` statements, `124` branches), and mutation checking detects 26 of 27 weakened conditions (only `M22`, removing `BlindSign`'s self-check `s^e == z`, remains undetected). Reproducible timing benchmarks (`python tools/benchmark.py`) measure RSA-3072 `blind_sign` at 77.901 ms mean latency and end-to-end election runtime from 3.896 s (10 voters) to 71.063 s (200 voters). These are functional test and local benchmark results, not a formal security proof. See `results/mutation_check.txt` for mutation check results.
 
 To run the optional coverage check:
 
@@ -148,19 +153,25 @@ To run the optional mutation check:
 python tools/mutation_check.py .
 ```
 
+To run the optional performance benchmark:
+
+```bash
+python tools/benchmark.py
+```
+
 ## Authors
 
 - **Shreyas Bhanja** | [ORCID: 0009-0007-1245-288X](https://orcid.org/0009-0007-1245-288X)
 - **Sriballhav Pradhan** | [ORCID: 0009-0000-0183-6772](https://orcid.org/0009-0000-0183-6772)
 - **Arman Das** | [ORCID: 0009-0001-1199-5854](https://orcid.org/0009-0001-1199-5854)
+- **Dr. Suman Majumder** (Guide / Corresponding Author) | [ORCID: 0000-0002-6986-9412](https://orcid.org/0000-0002-6986-9412)
 
-**Guide:** Dr. Suman Majumder  
 **Institution:** School of Computer Science and Engineering, KIIT Deemed to be University, Bhubaneswar, India.
 
 ## Citation
 
-A formal software citation can be added when the research paper or repository citation details are finalised.
+A formal software citation can be added once the corresponding research paper details are finalized.
 
-## Licence
+## License
 
-A licence has not yet been selected by the project team. Add a `LICENSE` file only after the team and guide agree on the licence terms.
+Released under the [MIT License](LICENSE).

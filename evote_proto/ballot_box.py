@@ -65,6 +65,10 @@ class BallotBox:
         with self._auto() as db:
             db.execute("UPDATE phase SET value=? WHERE id=1", (value,))
 
+    def get_phase(self) -> str:
+        with self._auto() as db:
+            return db.execute("SELECT value FROM phase WHERE id=1").fetchone()[0]
+
     def cast(self, input_msg: bytes, sig: bytes, ballot: str, *, fail: Optional[str] = None) -> bytes:
         """Accept one ballot per token. Returns a deterministic Ed25519 receipt.
 
